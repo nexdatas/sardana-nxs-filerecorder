@@ -300,6 +300,45 @@ class NXSH5MapBuilderTest(unittest.TestCase):
         self.assertEqual(builder.owned, [])
         self.assertTrue("end_time" in self.entry(end))
 
+    def test_recorder_of_recorder_path(self):
+        # sardana loads the recorders of RecorderPath as separate modules
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "nxsrecorder_of_recorder_path", nxsrecorder.__file__)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        orig = module.NXS_FileRecorder._NXS_FileRecorder__createConfiguration
+        module.NXS_FileRecorder._NXS_FileRecorder__createConfiguration = \
+            lambda rec, userdata: XML
+        try:
+            rec = module.NXS_FileRecorder(
+                os.path.join(self.tmpdir, "test.nxs"), macro=self.macro)
+            self.assertFalse(
+                isinstance(rec, nxsrecorder.NXS_FileRecorder))
+            self.macro._gScan = FakeGScan(self.recordlist, [rec])
+            builder = NXSH5MapBuilder(self.macro)
+            start = builder.start(self.scan_info(), [])
+            self.assertEqual(builder.recorders, [rec])
+            self.assertEqual(builder.owned, [])
+            self.assertTrue(rec.h5map_mode)
+            self.assertEqual(sorted(self.entry(start).keys()),
+                             ["instrument", "start_time"])
+        finally:
+            module.NXS_FileRecorder.\
+                _NXS_FileRecorder__createConfiguration = orig
+
+    def test_owned_recorders_with_macro_proxy(self):
+        # the blissdata publisher of sardana passes a weak macro proxy
+        import weakref
+        self.macro._gScan = FakeGScan(self.recordlist, [])
+        builder = NXSH5MapBuilder(weakref.proxy(self.macro))
+        start = builder.start(self.scan_info(), [])
+        self.assertEqual(len(builder.owned), 1)
+        self.assertEqual(sorted(self.entry(start).keys()),
+                         ["instrument", "start_time"])
+        end = builder.end(self.scan_info())
+        self.assertTrue("end_time" in self.entry(end))
+
     def test_rollback(self):
         rec = self.recorder()
         self.macro._gScan = FakeGScan(self.recordlist, [rec])
@@ -319,6 +358,27 @@ class NXSH5MapBuilderTest(unittest.TestCase):
         self.macro._gScan = FakeGScan(self.recordlist, [])
         with self.assertRaises(Exception):
             NXSH5MapBuilder(self.macro).start(self.scan_info(), [])
+
+
+@unittest.skipUnless(RECORDER, "sardananxsrecorder is not available")
+class SardanaVersionTest(unittest.TestCase):
+
+    def test_sardana_version(self):
+        version = nxsrecorder._sardana_version
+        self.assertEqual(version("3.8.1-alpha"), 308)
+        self.assertEqual(version("3.8.0"), 308)
+        self.assertEqual(version("3.4"), 304)
+        self.assertEqual(version("3.10.2rc1"), 310)
+        self.assertEqual(version("4"), 400)
+        self.assertEqual(version("3.0a1"), 300)
+
+    def test_macro_ref(self):
+        import weakref
+        macro = FakeMacro({})
+        self.assertIs(nxsrecorder._macro_ref(macro)(), macro)
+        proxy = weakref.proxy(macro)
+        self.assertIs(nxsrecorder._macro_ref(proxy)(), proxy)
+        self.assertEqual(nxsrecorder._macro_ref(None), None)
 
 
 if __name__ == '__main__':

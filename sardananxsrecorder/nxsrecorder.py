@@ -54,15 +54,46 @@ except Exception:
     ScanEndStatus = None
 
 
+def _sardana_version(version):
+    """ provides major * 100 + minor of a sardana version
+
+    Suffixes of pre-releases are ignored, e.g. 308 for ``3.8.1-alpha``.
+
+    :param version: sardana version
+    :type version: :obj:`str`
+    :returns: major * 100 + minor
+    :rtype: :obj:`int`
+    """
+    parts = [re.match(r"\d*", part).group()
+             for part in str(version).split(".")[:2]]
+    parts += [""] * (2 - len(parts))
+    return int(parts[0]) * 100 + int(parts[1] or 0)
+
+
 try:
     from sardana import __version__
-    lv = list(map(int, __version__.split(".")))[:2]
-    isarver = lv[0] * 100 + lv[1]
+    isarver = _sardana_version(__version__)
 except Exception:
     isarver = 300
 
 
 __docformat__ = 'restructuredtext'
+
+
+def _macro_ref(macro):
+    """ provides a callable returning the macro without holding it
+
+    :param macro: macro object or a weak proxy to it
+    :type macro: :class:`sardana.macroserver.macro.Macro`
+    :returns: weak reference to the macro or None
+    :rtype: :obj:`callable`
+    """
+    if macro is None:
+        return None
+    if isinstance(macro, weakref.ProxyTypes):
+        # a weak proxy cannot be weakly referenced, it is weak already
+        return lambda: macro
+    return weakref.ref(macro)
 
 
 #: (:obj:`dict` <:obj:`str`, :obj:`str`>) maps a Sardana scan end status to
@@ -169,7 +200,7 @@ class NXS_FileRecorder(BaseFileRecorder):
         self.__base_filename = filename
         #: (:obj:`str`) raw filename
         self.__raw_filename = ""
-        self.__macro = weakref.ref(macro) if macro else None
+        self.__macro = _macro_ref(macro)
         #: (:class:`tango.Database`) tango database
         self.__db = tango.Database()
 
