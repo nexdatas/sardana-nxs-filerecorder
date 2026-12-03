@@ -4,10 +4,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>sardananxsrecorder.nxsrecorder &#8212; sardananxsrecorder 3.40.0 documentation</title>
+    <title>sardananxsrecorder.nxsrecorder &#8212; sardananxsrecorder 3.41.0 documentation</title>
     <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=fa44fd50" />
     <link rel="stylesheet" type="text/css" href="../../_static/bootstrap-sphinx.css?v=4468db6d" />
-    <script src="../../_static/documentation_options.js?v=a10e52de"></script>
+    <script src="../../_static/documentation_options.js?v=d0db1887"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
@@ -34,7 +34,7 @@
         </button>
         <a class="navbar-brand" href="../../index.html">
           sardananxsrecorder</a>
-        <span class="navbar-text navbar-version pull-left"><b>3.40</b></span>
+        <span class="navbar-text navbar-version pull-left"><b>3.41</b></span>
       </div>
 
         <div class="collapse navbar-collapse nav-collapse">
@@ -106,6 +106,7 @@
       <li><a class="reference external" href="../../index/../../latest/index.html">v:latest</a></li>
       <li><a class="reference external" href="../../index/../../stable/index.html">v:stable</a></li>
       
+      <li><a class="reference external" href="../../index/../../v3.41.0/index.html">v3.41.0</a></li>
       <li><a class="reference external" href="../../index/../../v3.40.0/index.html">v3.40.0</a></li>
       <li><a class="reference external" href="../../index/../../v3.39.0/index.html">v3.39.0</a></li>
       <li><a class="reference external" href="../../index/../../v3.38.0/index.html">v3.38.0</a></li>
@@ -175,15 +176,46 @@
     <span class="n">ScanEndStatus</span> <span class="o">=</span> <span class="kc">None</span>
 
 
+<span class="k">def</span> <span class="nf">_sardana_version</span><span class="p">(</span><span class="n">version</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; provides major * 100 + minor of a sardana version</span>
+
+<span class="sd">    Suffixes of pre-releases are ignored, e.g. 308 for ``3.8.1-alpha``.</span>
+
+<span class="sd">    :param version: sardana version</span>
+<span class="sd">    :type version: :obj:`str`</span>
+<span class="sd">    :returns: major * 100 + minor</span>
+<span class="sd">    :rtype: :obj:`int`</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">parts</span> <span class="o">=</span> <span class="p">[</span><span class="n">re</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;\d*&quot;</span><span class="p">,</span> <span class="n">part</span><span class="p">)</span><span class="o">.</span><span class="n">group</span><span class="p">()</span>
+             <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="nb">str</span><span class="p">(</span><span class="n">version</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot;.&quot;</span><span class="p">)[:</span><span class="mi">2</span><span class="p">]]</span>
+    <span class="n">parts</span> <span class="o">+=</span> <span class="p">[</span><span class="s2">&quot;&quot;</span><span class="p">]</span> <span class="o">*</span> <span class="p">(</span><span class="mi">2</span> <span class="o">-</span> <span class="nb">len</span><span class="p">(</span><span class="n">parts</span><span class="p">))</span>
+    <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">parts</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span> <span class="o">*</span> <span class="mi">100</span> <span class="o">+</span> <span class="nb">int</span><span class="p">(</span><span class="n">parts</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">)</span>
+
+
 <span class="k">try</span><span class="p">:</span>
     <span class="kn">from</span> <span class="nn">sardana</span> <span class="kn">import</span> <span class="n">__version__</span>
-    <span class="n">lv</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">__version__</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot;.&quot;</span><span class="p">)))[:</span><span class="mi">2</span><span class="p">]</span>
-    <span class="n">isarver</span> <span class="o">=</span> <span class="n">lv</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="mi">100</span> <span class="o">+</span> <span class="n">lv</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+    <span class="n">isarver</span> <span class="o">=</span> <span class="n">_sardana_version</span><span class="p">(</span><span class="n">__version__</span><span class="p">)</span>
 <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
     <span class="n">isarver</span> <span class="o">=</span> <span class="mi">300</span>
 
 
 <span class="n">__docformat__</span> <span class="o">=</span> <span class="s1">&#39;restructuredtext&#39;</span>
+
+
+<span class="k">def</span> <span class="nf">_macro_ref</span><span class="p">(</span><span class="n">macro</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot; provides a callable returning the macro without holding it</span>
+
+<span class="sd">    :param macro: macro object or a weak proxy to it</span>
+<span class="sd">    :type macro: :class:`sardana.macroserver.macro.Macro`</span>
+<span class="sd">    :returns: weak reference to the macro or None</span>
+<span class="sd">    :rtype: :obj:`callable`</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="n">macro</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">macro</span><span class="p">,</span> <span class="n">weakref</span><span class="o">.</span><span class="n">ProxyTypes</span><span class="p">):</span>
+        <span class="c1"># a weak proxy cannot be weakly referenced, it is weak already</span>
+        <span class="k">return</span> <span class="k">lambda</span><span class="p">:</span> <span class="n">macro</span>
+    <span class="k">return</span> <span class="n">weakref</span><span class="o">.</span><span class="n">ref</span><span class="p">(</span><span class="n">macro</span><span class="p">)</span>
 
 
 <span class="c1">#: (:obj:`dict` &lt;:obj:`str`, :obj:`str`&gt;) maps a Sardana scan end status to</span>
@@ -298,7 +330,7 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">__base_filename</span> <span class="o">=</span> <span class="n">filename</span>
         <span class="c1">#: (:obj:`str`) raw filename</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">__raw_filename</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">__macro</span> <span class="o">=</span> <span class="n">weakref</span><span class="o">.</span><span class="n">ref</span><span class="p">(</span><span class="n">macro</span><span class="p">)</span> <span class="k">if</span> <span class="n">macro</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__macro</span> <span class="o">=</span> <span class="n">_macro_ref</span><span class="p">(</span><span class="n">macro</span><span class="p">)</span>
         <span class="c1">#: (:class:`tango.Database`) tango database</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">__db</span> <span class="o">=</span> <span class="n">tango</span><span class="o">.</span><span class="n">Database</span><span class="p">()</span>
 
