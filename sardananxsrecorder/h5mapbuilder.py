@@ -76,6 +76,21 @@ def _keys(name):
     return keys
 
 
+def _is_nxs_recorder(recorder):
+    """ checks if the recorder is a NeXus file recorder
+
+    Sardana loads the recorders of ``RecorderPath`` as separate modules,
+    i.e. their classes differ from :class:`NXS_FileRecorder` imported here.
+
+    :param recorder: scan recorder
+    :type recorder: :class:`sardana.macroserver.scan.recorder.DataRecorder`
+    :returns: True for the NeXus file recorder
+    :rtype: :obj:`bool`
+    """
+    return isinstance(recorder, NXS_FileRecorder) or \
+        type(recorder).__name__ == NXS_FileRecorder.__name__
+
+
 class StreamResolver(object):
     """ resolves stream names of STEP datasources
 
@@ -164,7 +179,7 @@ class NXSH5MapBuilder(H5MapBuilder):
         handler = getattr(gscan, "_data_handler", None)
         recorders = getattr(handler, "recorders", None) or []
         return [rec for rec in recorders
-                if isinstance(rec, NXS_FileRecorder)]
+                if _is_nxs_recorder(rec)]
 
     def _new_recorders(self):
         """ creates NXS recorders for the NeXus files of ScanFile
