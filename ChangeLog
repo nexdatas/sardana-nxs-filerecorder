@@ -1,3 +1,7 @@
+2026-12-04 Jan Kotanski <jankotan@gmail.com>
+	* create fields of referenced frames instead of virtual datasets in the h5map mode, i.e. the blissdata writer creates the virtual datasets of the value references, with nxsrecconfig >= 4.17.0 (#225)
+	* tagged as v3.42.0
+
 2026-12-03 Jan Kotanski <jankotan@gmail.com>
 	* parse versions of sardana pre-releases, e.g. 3.8.1-alpha, i.e. number files with the scan id of sardana >= 3.4 (#222)
 	* accept weak macro proxies, e.g. of the Sardana blissdata publisher, in NXS_FileRecorder (#222)

@@ -169,7 +169,7 @@ class CreateConfigurationTest(unittest.TestCase):
         settings.Settings = self._orig_settings
         shutil.rmtree(self.tmpdir)
 
-    def create(self, selector, userdata, datadesc=None):
+    def create(self, selector, userdata, datadesc=None, h5map=False):
         import nxsrecconfig.Settings as settings
         settings.Settings = lambda: selector
         env = {"ScanDir": self.tmpdir, "ScanFile": ["t.nxs"], "ScanID": 12,
@@ -188,6 +188,7 @@ class CreateConfigurationTest(unittest.TestCase):
             "column_desc": [{"name": "col1"}, {"label": "x"}]})
         rec._NXS_FileRecorder__conf.update(
             json.loads(selector.profileConfiguration))
+        rec._NXS_FileRecorder__h5map = h5map
         xml = rec._NXS_FileRecorder__createConfiguration(userdata)
         return rec, xml
 
@@ -277,6 +278,33 @@ class CreateConfigurationTest(unittest.TestCase):
                          {"lima": "esrf:stream:lima:3", "mot01": 1.0})
         # placeholders of streamed channels are skipped
         self.assertEqual(writer.records[1]["data"], {"mot01": 2.0})
+
+    def test_value_refs(self):
+        import inspect
+        if "valuerefvds" not in inspect.signature(
+                WriterConfiguration).parameters:
+            self.skipTest("nxsrecconfig < 4.17.0")
+        ref = Desc("twod", (10, 20), "uint16")
+        ref.value_ref_enabled = True
+        ref.value_ref_pattern = "h5file:///tmp/img_{index:05d}.h5::/data"
+        for h5map in [False, True]:
+            selector = ConfSelector()
+            rec, xml = self.create(
+                selector, {}, [Desc("exp_c01"), ref], h5map=h5map)
+            dcp = [c[1] for c in selector.calls
+                   if c[0] == "createDynamicComponent"][0]
+            fields = {f["name"]: f for f in json.loads(dcp[1])}
+            self.assertEqual(fields["twod"]["dtype"], "uint16")
+            self.assertEqual(fields["twod"]["shape"], [10, 20])
+            if h5map:
+                # a field of the stream, its blissdata writer creates
+                # the virtual dataset
+                self.assertTrue("value_ref" not in fields["twod"])
+            else:
+                # a virtual dataset of the frames
+                self.assertEqual(fields["twod"]["value_ref"], True)
+                self.assertEqual(fields["twod"]["value_ref_pattern"],
+                                 ref.value_ref_pattern)
 
     def test_older_sardana(self):
         datadesc = [Desc("exp_c01"), Desc("lima", (10, 20), "uint16")]

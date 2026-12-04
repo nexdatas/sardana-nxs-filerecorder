@@ -846,8 +846,7 @@ class NXS_FileRecorder(BaseFileRecorder):
             raise Exception(
                 "NXS_FileRecorder requires nxsrecconfig >= 4.15.0 "
                 "(python3-nxsrecselector): %s" % str(e))
-        wconf = WriterConfiguration(
-            self.__nexussettings_device,
+        kwargs = dict(
             conf=self.__conf,
             variables=self.__vars["vars"],
             log=MacroLog(self, self.__macro),
@@ -856,6 +855,18 @@ class NXS_FileRecorder(BaseFileRecorder):
             oddmntgrp=self.__oddmntgrp,
             cacheprefix=self.__cacheCPPrefix,
             dynamiccp=self.__dynamicCP)
+        if self.__h5map:
+            # value references are published in blissdata streams,
+            # their writer creates the virtual datasets of the frames
+            kwargs["valuerefvds"] = False
+        try:
+            wconf = WriterConfiguration(
+                self.__nexussettings_device, **kwargs)
+        except TypeError:
+            # nxsrecconfig < 4.17.0
+            kwargs.pop("valuerefvds", None)
+            wconf = WriterConfiguration(
+                self.__nexussettings_device, **kwargs)
         envRec = self.recordlist.getEnviron()
         if not self.__h5map:
             envRec = self.streamedEnviron(envRec)
