@@ -4,10 +4,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>sardananxsrecorder.nxsrecorder &#8212; sardananxsrecorder 3.41.0 documentation</title>
+    <title>sardananxsrecorder.nxsrecorder &#8212; sardananxsrecorder 3.42.0 documentation</title>
     <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=fa44fd50" />
     <link rel="stylesheet" type="text/css" href="../../_static/bootstrap-sphinx.css?v=4468db6d" />
-    <script src="../../_static/documentation_options.js?v=d0db1887"></script>
+    <script src="../../_static/documentation_options.js?v=42a4c66c"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
@@ -34,7 +34,7 @@
         </button>
         <a class="navbar-brand" href="../../index.html">
           sardananxsrecorder</a>
-        <span class="navbar-text navbar-version pull-left"><b>3.41</b></span>
+        <span class="navbar-text navbar-version pull-left"><b>3.42</b></span>
       </div>
 
         <div class="collapse navbar-collapse nav-collapse">
@@ -106,6 +106,7 @@
       <li><a class="reference external" href="../../index/../../latest/index.html">v:latest</a></li>
       <li><a class="reference external" href="../../index/../../stable/index.html">v:stable</a></li>
       
+      <li><a class="reference external" href="../../index/../../v3.42.0/index.html">v3.42.0</a></li>
       <li><a class="reference external" href="../../index/../../v3.41.0/index.html">v3.41.0</a></li>
       <li><a class="reference external" href="../../index/../../v3.40.0/index.html">v3.40.0</a></li>
       <li><a class="reference external" href="../../index/../../v3.39.0/index.html">v3.39.0</a></li>
@@ -979,8 +980,7 @@
             <span class="k">raise</span> <span class="ne">Exception</span><span class="p">(</span>
                 <span class="s2">&quot;NXS_FileRecorder requires nxsrecconfig &gt;= 4.15.0 &quot;</span>
                 <span class="s2">&quot;(python3-nxsrecselector): </span><span class="si">%s</span><span class="s2">&quot;</span> <span class="o">%</span> <span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">))</span>
-        <span class="n">wconf</span> <span class="o">=</span> <span class="n">WriterConfiguration</span><span class="p">(</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">__nexussettings_device</span><span class="p">,</span>
+        <span class="n">kwargs</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span>
             <span class="n">conf</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">__conf</span><span class="p">,</span>
             <span class="n">variables</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">__vars</span><span class="p">[</span><span class="s2">&quot;vars&quot;</span><span class="p">],</span>
             <span class="n">log</span><span class="o">=</span><span class="n">MacroLog</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">__macro</span><span class="p">),</span>
@@ -989,6 +989,18 @@
             <span class="n">oddmntgrp</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">__oddmntgrp</span><span class="p">,</span>
             <span class="n">cacheprefix</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">__cacheCPPrefix</span><span class="p">,</span>
             <span class="n">dynamiccp</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">__dynamicCP</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__h5map</span><span class="p">:</span>
+            <span class="c1"># value references are published in blissdata streams,</span>
+            <span class="c1"># their writer creates the virtual datasets of the frames</span>
+            <span class="n">kwargs</span><span class="p">[</span><span class="s2">&quot;valuerefvds&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">wconf</span> <span class="o">=</span> <span class="n">WriterConfiguration</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">__nexussettings_device</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">TypeError</span><span class="p">:</span>
+            <span class="c1"># nxsrecconfig &lt; 4.17.0</span>
+            <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">&quot;valuerefvds&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="n">wconf</span> <span class="o">=</span> <span class="n">WriterConfiguration</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">__nexussettings_device</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
         <span class="n">envRec</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">recordlist</span><span class="o">.</span><span class="n">getEnviron</span><span class="p">()</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">__h5map</span><span class="p">:</span>
             <span class="n">envRec</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">streamedEnviron</span><span class="p">(</span><span class="n">envRec</span><span class="p">)</span>
