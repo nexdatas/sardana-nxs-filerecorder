@@ -1,8 +1,7 @@
 2026-12-09 Jan Kotanski <jankotan@gmail.com>
-	* fetch the profile of the selector only once per scan, i.e. the profile fetched in the constructor of NXS_FileRecorder is used at the scan start if the active measurement group is the same
-	* send the Init command to NXSDataWriter at the scan start only if the writer is not in the ON state, e.g. in FAULT or with an open file
 	* remove the dynamic component at the end of the scan only if it was created, i.e. nxsrecconfig >= 4.20.2 skips empty dynamic components
-	* tagged as v3.43.0
+	* reset the odd measurement group flag when the profile of the measurement group exists at the scan start, e.g. if it was created after the recorder
+	* tagged as v3.42.2
 
 2026-12-09 Jan Kotanski <jankotan@gmail.com>
 	* import NXS_FileRecorder in the nxs h5map builder also when MacroServer loads the module from RecorderPath as a top-level module, which logged "Invalid module h5mapbuilder" at every start (#228)
