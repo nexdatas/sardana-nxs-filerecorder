@@ -383,50 +383,92 @@ class SardanaVersionTest(unittest.TestCase):
 
 @unittest.skipUnless(RECORDER, "sardananxsrecorder cannot be imported")
 class RecorderPathTest(unittest.TestCase):
-    """ loading the modules of the package directory as MacroServer does
-    for RecorderPath, i.e. as top-level modules without the package
+    """ loading the modules as MacroServer does for RecorderPath, i.e. as
+    top-level modules by their file location without changing sys.path
     """
 
-    @classmethod
-    def load(cls, name):
-        """ loads a module of the package directory by its file name
+    MODULES = ("nxsrecorder", "h5mapbuilder")
+
+    def setUp(self):
+        import sys
+        self.dir = tempfile.mkdtemp()
+        package = os.path.dirname(os.path.abspath(nxsrecorder.__file__))
+        for name in self.MODULES:
+            shutil.copy(os.path.join(package, name + ".py"), self.dir)
+        self.modules = {name: sys.modules.pop(name, None)
+                        for name in self.MODULES}
+        self.path = list(sys.path)
+
+    def tearDown(self):
+        import sys
+        for name, module in self.modules.items():
+            sys.modules.pop(name, None)
+            if module is not None:
+                sys.modules[name] = module
+        shutil.rmtree(self.dir)
+
+    def load(self, name, register=False):
+        """ loads a module of the RecorderPath directory by its file location
 
         :param name: module name
         :type name: :obj:`str`
+        :param register: add the module to sys.modules as MacroServer does
+                         after checking it
+        :type register: :obj:`bool`
         :returns: module
         :rtype: :obj:`module`
         """
         import importlib.util
-        path = os.path.join(
-            os.path.dirname(os.path.abspath(nxsrecorder.__file__)),
-            name + ".py")
-        spec = importlib.util.spec_from_file_location(name, path)
+        import sys
+        spec = importlib.util.spec_from_file_location(
+            name, os.path.join(self.dir, name + ".py"))
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
+        if register:
+            sys.modules[name] = module
         return module
 
-    def test_load_without_recorder_path(self):
-        recorder = self.load("nxsrecorder")
+    def recorder_file(self, builder):
+        """ provides the file of the nxsrecorder module used by a builder
+
+        :param builder: h5mapbuilder module
+        :type builder: :obj:`module`
+        :returns: file name
+        :rtype: :obj:`str`
+        """
+        return os.path.abspath(builder._recorder_module().__file__)
+
+    def test_builder_before_recorder(self):
+        import sys
+        self.assertNotIn(self.dir, sys.path)
         builder = self.load("h5mapbuilder")
-        self.assertTrue(hasattr(recorder, "NXS_FileRecorder"))
         self.assertTrue(hasattr(builder, "NXSH5MapBuilder"))
         self.assertEqual(builder.NXS_FileRecorder.__name__,
                          "NXS_FileRecorder")
+        self.assertEqual(self.recorder_file(builder),
+                         os.path.join(self.dir, "nxsrecorder.py"))
+        self.assertEqual(sys.path, self.path)
 
-    def test_load_from_recorder_path(self):
+    def test_recorder_before_builder(self):
+        recorder = self.load("nxsrecorder", register=True)
+        builder = self.load("h5mapbuilder", register=True)
+        # the recorder class of MacroServer is used by the builder
+        self.assertIs(builder.NXS_FileRecorder, recorder.NXS_FileRecorder)
+
+    def test_other_registered_recorder(self):
         import sys
-        path = os.path.dirname(os.path.abspath(nxsrecorder.__file__))
-        sys.path.insert(0, path)
-        try:
-            builder = self.load("h5mapbuilder")
-            self.assertTrue(hasattr(builder, "NXSH5MapBuilder"))
-            # the recorder module of the RecorderPath directory is used
-            module = sys.modules[builder.NXS_FileRecorder.__module__]
-            self.assertEqual(
-                os.path.dirname(os.path.abspath(module.__file__)), path)
-        finally:
-            sys.path.remove(path)
-            sys.modules.pop("nxsrecorder", None)
+        # nxsrecorder of another directory, e.g. of the package
+        sys.modules["nxsrecorder"] = nxsrecorder
+        builder = self.load("h5mapbuilder")
+        self.assertIsNot(builder.NXS_FileRecorder,
+                         nxsrecorder.NXS_FileRecorder)
+        self.assertEqual(self.recorder_file(builder),
+                         os.path.join(self.dir, "nxsrecorder.py"))
+
+    def test_package_import(self):
+        from sardananxsrecorder import h5mapbuilder
+        self.assertIs(h5mapbuilder.NXS_FileRecorder,
+                      nxsrecorder.NXS_FileRecorder)
 
 
 if __name__ == '__main__':
