@@ -225,6 +225,9 @@ class NXS_FileRecorder(BaseFileRecorder):
 
         #: (:obj:`str`) dynamic components
         self.__dynamicCP = "__dynamic_component__"
+        #: (:obj:`bool`) the dynamic component was created, i.e. it has to be
+        #:     removed, nxsrecconfig >= 4.20.2 skips empty dynamic components
+        self.__dynamicCPCreated = True
         #: (:obj:`str`) cache component prefix
         self.__cacheCPPrefix = "__configuration_"
 
@@ -630,6 +633,8 @@ class NXS_FileRecorder(BaseFileRecorder):
                            % str(self.__raw_filename))
             self.__oddmntgrp = True
         else:
+            # the profile exists, e.g. created after the recorder
+            self.__oddmntgrp = False
             self.debug('__setNexusDevices:  '
                        'fetch profile 2: %s' % str(self.__raw_filename))
             self.__command(self.__nexussettings_device, "fetchProfile")
@@ -759,6 +764,8 @@ class NXS_FileRecorder(BaseFileRecorder):
     def __removeDynamicComponent(self):
         """ removes the dynamic component
         """
+        if not self.__dynamicCPCreated:
+            return
         self.__command(self.__nexussettings_device,
                        "removeDynamicComponent",
                        str(self.__dynamicCP))
@@ -874,6 +881,7 @@ class NXS_FileRecorder(BaseFileRecorder):
             cnfxml = wconf.create(envRec, userdata)
         finally:
             self.__dynamicCP = wconf.dynamicCP
+            self.__dynamicCPCreated = getattr(wconf, "dynamicCreated", True)
         self.debug("__createConfiguration:  End: %s" % self.__oddmntgrp)
         return cnfxml
 

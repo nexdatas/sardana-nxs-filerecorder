@@ -1,4 +1,9 @@
 2026-12-09 Jan Kotanski <jankotan@gmail.com>
+	* remove the dynamic component at the end of the scan only if it was created, i.e. nxsrecconfig >= 4.20.2 skips empty dynamic components
+	* reset the odd measurement group flag when the profile of the measurement group exists at the scan start, e.g. if it was created after the recorder
+	* tagged as v3.42.2
+
+2026-12-09 Jan Kotanski <jankotan@gmail.com>
 	* import NXS_FileRecorder in the nxs h5map builder also when MacroServer loads the module from RecorderPath as a top-level module, which logged "Invalid module h5mapbuilder" at every start (#228)
 	* tagged as v3.42.1
 

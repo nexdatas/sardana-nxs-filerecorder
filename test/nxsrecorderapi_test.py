@@ -377,6 +377,27 @@ class NXSRecorderAPITest(unittest.TestCase):
         rec.disable_h5map()
         self.assertFalse(rec.h5map_mode)
 
+    def test_dynamic_component_removed_if_created(self):
+        rec = self.recorder()
+        remove = rec._NXS_FileRecorder__removeDynamicComponent
+        # nxsrecconfig >= 4.20.2 does not create empty dynamic components
+        rec._NXS_FileRecorder__dynamicCPCreated = False
+        remove()
+        self.assertNotIn("removeDynamicComponent", self.selector.commands)
+        rec._NXS_FileRecorder__dynamicCPCreated = True
+        remove()
+        self.assertIn("removeDynamicComponent", self.selector.commands)
+
+    def test_odd_mntgrp_reset_for_existing_profile(self):
+        # no profile for the measurement group when the recorder is created
+        self.selector.availableProfiles = lambda: []
+        rec = self.recorder()
+        self.assertTrue(rec._NXS_FileRecorder__oddmntgrp)
+        # the profile is created before the scan starts
+        self.selector.availableProfiles = lambda: ["mg1"]
+        self.scan(rec)
+        self.assertFalse(rec._NXS_FileRecorder__oddmntgrp)
+
     @unittest.skipUnless(H5MAP, "the h5map writer is not available")
     def test_h5map_scan(self):
         rec = self.recorder()
