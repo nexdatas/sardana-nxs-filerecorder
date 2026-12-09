@@ -378,6 +378,51 @@ class NXSRecorderAPITest(unittest.TestCase):
         self.assertFalse(rec.h5map_mode)
 
     @unittest.skipUnless(H5MAP, "the h5map writer is not available")
+    def test_profile_fetched_once_per_scan(self):
+        rec = self.recorder()
+        self.assertEqual(self.selector.commands.count("fetchProfile"), 1)
+        self.scan(rec)
+        # the profile fetched by __init__ is used at the scan start
+        self.assertEqual(self.selector.commands.count("fetchProfile"), 1)
+
+    def test_profile_fetched_again_after_change(self):
+        rec = self.recorder()
+        # the active measurement group changes before the scan starts
+        self.env["ActiveMntGrp"] = "mg2"
+        self.selector.availableProfiles = lambda: ["mg1", "mg2"]
+        self.scan(rec)
+        self.assertEqual(self.selector.commands.count("fetchProfile"), 2)
+
+    def test_writer_init_only_if_not_ready(self):
+        import tango
+
+        class Writer(object):
+            def __init__(self, state):
+                self.current = state
+                self.inits = 0
+
+            def state(self):
+                if isinstance(self.current, Exception):
+                    raise self.current
+                return self.current
+
+            def Init(self):
+                self.inits += 1
+
+        rec = self.recorder()
+        init = rec._NXS_FileRecorder__initWriter
+        for state, inits in [(tango.DevState.ON, 0),
+                             (tango.DevState.OPEN, 1),
+                             (tango.DevState.FAULT, 1),
+                             (RuntimeError("no connection"), 1)]:
+            writer = Writer(state)
+            rec._NXS_FileRecorder__nexuswriter_device = writer
+            init()
+            self.assertEqual(writer.inits, inits, str(state))
+        # writers without Init, e.g. the in-process writer, are not called
+        rec._NXS_FileRecorder__nexuswriter_device = object()
+        init()
+
     def test_h5map_scan(self):
         rec = self.recorder()
         rec._addCustomData("water", "sample_name")

@@ -225,6 +225,9 @@ class NXS_FileRecorder(BaseFileRecorder):
 
         #: (:obj:`str`) dynamic components
         self.__dynamicCP = "__dynamic_component__"
+        #: (:obj:`bool`) the dynamic component was created, i.e. it has to be
+        #:     removed, nxsrecconfig >= 4.20.2 skips empty dynamic components
+        self.__dynamicCPCreated = True
         #: (:obj:`str`) cache component prefix
         self.__cacheCPPrefix = "__configuration_"
 
@@ -265,6 +268,9 @@ class NXS_FileRecorder(BaseFileRecorder):
         self.__h5map_started = False
         #: (:class:`nxstools.h5mapwriter.H5MapFile`) h5map file tree
         self.__h5map_file = None
+
+        #: (:obj:`str`) the profile fetched by this recorder
+        self.__fetched_profile = None
 
         self.debug('__init__:  Set NeXus: %s' % str(filename))
         self.__setNexusDevices(onlyconfig=True)
@@ -550,11 +556,12 @@ class NXS_FileRecorder(BaseFileRecorder):
         """
         return 'nxs'
 
-    def __setNexusDevices(self, onlyconfig=False):
-        """ sets nexus Tango devices
+    def __fetchProfile(self, onlyconfig=False):
+        """ connects the selector and fetches the profile of the active
+        measurement group
 
-        :param onlyconfig: If True do not set NXSDataWriter and
-                           profile configuration of NXSRecSelector
+        :param onlyconfig: If True do not reset preselected components
+                           of a missing profile
         :type onlyconfig: :obj:`bool`
         """
         self.debug(
@@ -635,11 +642,30 @@ class NXS_FileRecorder(BaseFileRecorder):
             self.__command(self.__nexussettings_device, "fetchProfile")
             self.debug('__setNexusDevices:  fetch profile 2 Done: %s' %
                        str(self.__raw_filename))
+            #: (:obj:`str`) the profile fetched by this recorder
+            self.__fetched_profile = amntgrp
         self.__vars["vars"]["measurement_group"] = amntgrp
 
         self.debug('__setNexusDevices:  '
                    'profile config: %s' % str(self.__raw_filename))
         self.__conf = self.__getServerVar("profileConfiguration", {}, True)
+
+    def __setNexusDevices(self, onlyconfig=False):
+        """ sets nexus Tango devices
+
+        :param onlyconfig: If True do not set NXSDataWriter and
+                           profile configuration of NXSRecSelector
+        :type onlyconfig: :obj:`bool`
+        """
+        amntgrp = self.__getEnvVar("ActiveMntGrp", None)
+        if not onlyconfig and self.__nexussettings_device is not None and \
+                self.__fetched_profile is not None and \
+                self.__fetched_profile == amntgrp:
+            # the profile was fetched by __init__ of the same scan
+            self.debug('__setNexusDevices:  profile %s already fetched: %s'
+                       % (amntgrp, str(self.__raw_filename)))
+        else:
+            self.__fetchProfile(onlyconfig)
         self.debug('__setNexusDevices:  '
                    'MG config: %s' % str(self.__raw_filename))
         if not self.__oddmntgrp and not onlyconfig:
@@ -759,6 +785,8 @@ class NXS_FileRecorder(BaseFileRecorder):
     def __removeDynamicComponent(self):
         """ removes the dynamic component
         """
+        if not self.__dynamicCPCreated:
+            return
         self.__command(self.__nexussettings_device,
                        "removeDynamicComponent",
                        str(self.__dynamicCP))
@@ -874,8 +902,28 @@ class NXS_FileRecorder(BaseFileRecorder):
             cnfxml = wconf.create(envRec, userdata)
         finally:
             self.__dynamicCP = wconf.dynamicCP
+            self.__dynamicCPCreated = getattr(wconf, "dynamicCreated", True)
         self.debug("__createConfiguration:  End: %s" % self.__oddmntgrp)
         return cnfxml
+
+    def __initWriter(self):
+        """ initializes the NXSDataWriter device unless it is ready
+
+        A writer in the ON state, e.g. after closeFile of the previous scan,
+        is ready for a new file, so its Init command is skipped. Writers in
+        other states, e.g. FAULT or with an open file, are initialized.
+        """
+        if not hasattr(self.__nexuswriter_device, 'Init'):
+            return
+        try:
+            ready = self.__nexuswriter_device.state() == tango.DevState.ON
+        except Exception:
+            ready = False
+        if ready:
+            self.debug('_startRecordList:  writer is ready, no Init %s'
+                       % self.__base_filename)
+        else:
+            self.__command(self.__nexuswriter_device, "Init")
 
     def _startRecordList(self, recordlist):
         """ starts record process: creates configuration
@@ -997,8 +1045,7 @@ class NXS_FileRecorder(BaseFileRecorder):
 
             self.debug('_startRecordList:  Init writer %s'
                        % self.__base_filename)
-            if hasattr(self.__nexuswriter_device, 'Init'):
-                self.__command(self.__nexuswriter_device, "Init")
+            self.__initWriter()
             self.__nexuswriter_device.fileName = str(self.filename)
             self.__command(self.__nexuswriter_device, "openFile")
             if self.__h5map:
