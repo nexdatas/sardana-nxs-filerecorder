@@ -52,7 +52,15 @@ except Exception:
             """
             self.macro = macro
 
-from .nxsrecorder import NXS_FileRecorder
+try:
+    from .nxsrecorder import NXS_FileRecorder
+except ImportError:
+    # MacroServer loads every module of RecorderPath as a top-level module,
+    # i.e. without the parent package of the relative import
+    try:
+        from nxsrecorder import NXS_FileRecorder
+    except ImportError:
+        from sardananxsrecorder.nxsrecorder import NXS_FileRecorder
 
 
 def _keys(name):

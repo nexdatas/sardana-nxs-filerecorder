@@ -381,5 +381,53 @@ class SardanaVersionTest(unittest.TestCase):
         self.assertEqual(nxsrecorder._macro_ref(None), None)
 
 
+@unittest.skipUnless(RECORDER, "sardananxsrecorder cannot be imported")
+class RecorderPathTest(unittest.TestCase):
+    """ loading the modules of the package directory as MacroServer does
+    for RecorderPath, i.e. as top-level modules without the package
+    """
+
+    @classmethod
+    def load(cls, name):
+        """ loads a module of the package directory by its file name
+
+        :param name: module name
+        :type name: :obj:`str`
+        :returns: module
+        :rtype: :obj:`module`
+        """
+        import importlib.util
+        path = os.path.join(
+            os.path.dirname(os.path.abspath(nxsrecorder.__file__)),
+            name + ".py")
+        spec = importlib.util.spec_from_file_location(name, path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+
+    def test_load_without_recorder_path(self):
+        recorder = self.load("nxsrecorder")
+        builder = self.load("h5mapbuilder")
+        self.assertTrue(hasattr(recorder, "NXS_FileRecorder"))
+        self.assertTrue(hasattr(builder, "NXSH5MapBuilder"))
+        self.assertEqual(builder.NXS_FileRecorder.__name__,
+                         "NXS_FileRecorder")
+
+    def test_load_from_recorder_path(self):
+        import sys
+        path = os.path.dirname(os.path.abspath(nxsrecorder.__file__))
+        sys.path.insert(0, path)
+        try:
+            builder = self.load("h5mapbuilder")
+            self.assertTrue(hasattr(builder, "NXSH5MapBuilder"))
+            # the recorder module of the RecorderPath directory is used
+            module = sys.modules[builder.NXS_FileRecorder.__module__]
+            self.assertEqual(
+                os.path.dirname(os.path.abspath(module.__file__)), path)
+        finally:
+            sys.path.remove(path)
+            sys.modules.pop("nxsrecorder", None)
+
+
 if __name__ == '__main__':
     unittest.main()
