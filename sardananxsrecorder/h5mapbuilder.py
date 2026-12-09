@@ -35,7 +35,9 @@ STEP fields are exported as blissdata streams of the scan channels and
 FINAL data are exported when the scan ends.
 """
 
+import importlib.util
 import os
+import sys
 
 try:
     from sardana.data.publishers.blissdata.h5map import H5MapBuilder
@@ -52,7 +54,35 @@ except Exception:
             """
             self.macro = macro
 
-from .nxsrecorder import NXS_FileRecorder
+
+def _recorder_module():
+    """ provides the nxsrecorder module of the directory of this module
+
+    MacroServer loads every module of RecorderPath as a top-level module,
+    i.e. without the parent package, and does not add RecorderPath to
+    sys.path.  The nxsrecorder module loaded by MacroServer from the same
+    directory is used if it is registered, otherwise the file is loaded.
+
+    :returns: nxsrecorder module
+    :rtype: :obj:`module`
+    """
+    path = os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "nxsrecorder.py")
+    module = sys.modules.get("nxsrecorder")
+    if module is None or \
+            os.path.abspath(getattr(module, "__file__", "") or "") != path:
+        spec = importlib.util.spec_from_file_location("nxsrecorder", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+    return module
+
+
+if __package__:
+    # imported as sardananxsrecorder.h5mapbuilder
+    from .nxsrecorder import NXS_FileRecorder
+else:
+    # loaded by MacroServer from RecorderPath as a top-level module
+    NXS_FileRecorder = _recorder_module().NXS_FileRecorder
 
 
 def _keys(name):

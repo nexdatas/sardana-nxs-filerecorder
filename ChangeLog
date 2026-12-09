@@ -1,3 +1,7 @@
+2026-12-09 Jan Kotanski <jankotan@gmail.com>
+	* import NXS_FileRecorder in the nxs h5map builder also when MacroServer loads the module from RecorderPath as a top-level module, which logged "Invalid module h5mapbuilder" at every start (#228)
+	* tagged as v3.42.1
+
 2026-12-04 Jan Kotanski <jankotan@gmail.com>
 	* create fields of referenced frames instead of virtual datasets in the h5map mode, i.e. the blissdata writer creates the virtual datasets of the value references, with nxsrecconfig >= 4.17.0 (#225)
 	* tagged as v3.42.0
