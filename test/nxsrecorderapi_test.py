@@ -163,6 +163,8 @@ class NXSRecorderAPITest(unittest.TestCase):
 
         def create(rec, userdata):
             self.userdata.append(dict(userdata))
+            # as WriterConfiguration with a dynamic component
+            rec._NXS_FileRecorder__dynamicCPCreated = True
             return XML
         nxsrecorder.NXS_FileRecorder.\
             _NXS_FileRecorder__createConfiguration = create
@@ -380,6 +382,9 @@ class NXSRecorderAPITest(unittest.TestCase):
     def test_dynamic_component_removed_if_created(self):
         rec = self.recorder()
         remove = rec._NXS_FileRecorder__removeDynamicComponent
+        # before the configuration is created nothing is removed
+        remove()
+        self.assertNotIn("removeDynamicComponent", self.selector.commands)
         # nxsrecconfig >= 4.20.2 does not create empty dynamic components
         rec._NXS_FileRecorder__dynamicCPCreated = False
         remove()

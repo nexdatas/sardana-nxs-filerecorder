@@ -170,6 +170,10 @@ class NXSH5MapBuilder(H5MapBuilder):
     """ builds h5maps of NeXus files configured by NXSRecSelector
     """
 
+    #: (:obj:`tuple` <:obj:`str`>) recorders whose files are written
+    #:   through the h5maps, i.e. by the blissdata writer, see :meth:`start`
+    file_recorders = ("NXS_FileRecorder",)
+
     def __init__(self, macro):
         """ constructor
 
