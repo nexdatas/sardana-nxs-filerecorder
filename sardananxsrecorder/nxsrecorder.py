@@ -226,8 +226,10 @@ class NXS_FileRecorder(BaseFileRecorder):
         #: (:obj:`str`) dynamic components
         self.__dynamicCP = "__dynamic_component__"
         #: (:obj:`bool`) the dynamic component was created, i.e. it has to be
-        #:     removed, nxsrecconfig >= 4.20.2 skips empty dynamic components
-        self.__dynamicCPCreated = True
+        #:     removed, nxsrecconfig >= 4.20.2 skips empty dynamic components.
+        #:     Before the configuration is created nothing is removed, e.g. a
+        #:     dynamic component of another scan with the default name
+        self.__dynamicCPCreated = False
         #: (:obj:`str`) cache component prefix
         self.__cacheCPPrefix = "__configuration_"
 
