@@ -1,5 +1,10 @@
-2026-12-09 Jan Kotanski <jankotan@gmail.com>
+2026-12-13 Jan Kotanski <jankotan@gmail.com>
 	* remove the dynamic component at the end of the scan only if it was created, i.e. nxsrecconfig >= 4.20.2 skips empty dynamic components, and not before the configuration is created, i.e. not a dynamic component of another scan
+	* declare NXS_FileRecorder in file_recorders of the nxs h5map builder, i.e. Sardana saves the NeXus files of ScanFile with the blissdata writer although NXS_FileRecorder is used in the scan
+	* tagged as v3.42.3
+
+2026-12-09 Jan Kotanski <jankotan@gmail.com>
+	* remove the dynamic component at the end of the scan only if it was created, i.e. nxsrecconfig >= 4.20.2 skips empty dynamic components
 	* reset the odd measurement group flag when the profile of the measurement group exists at the scan start, e.g. if it was created after the recorder
 	* tagged as v3.42.2
 
