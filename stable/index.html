@@ -5,10 +5,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Welcome to sardananxsrecorder’s documentation! &#8212; sardananxsrecorder 3.42.3 documentation</title>
+    <title>Welcome to sardananxsrecorder’s documentation! &#8212; sardananxsrecorder 3.42.4 documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=fa44fd50" />
     <link rel="stylesheet" type="text/css" href="_static/bootstrap-sphinx.css?v=4468db6d" />
-    <script src="_static/documentation_options.js?v=755c4c06"></script>
+    <script src="_static/documentation_options.js?v=bed5dccb"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <link rel="index" title="Index" href="genindex.html" />
@@ -148,6 +148,7 @@
       <li><a class="reference external" href="index/../../latest/index.html">v:latest</a></li>
       <li><a class="reference external" href="index/../../stable/index.html">v:stable</a></li>
       
+      <li><a class="reference external" href="index/../../v3.42.4/index.html">v3.42.4</a></li>
       <li><a class="reference external" href="index/../../v3.42.3/index.html">v3.42.3</a></li>
       <li><a class="reference external" href="index/../../v3.42.2/index.html">v3.42.2</a></li>
       <li><a class="reference external" href="index/../../v3.42.1/index.html">v3.42.1</a></li>
@@ -335,8 +336,13 @@ for MacroServer to 3 and restart servers.</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">p09/door/haso.01 [1]: senv BlissdataH5Map nxs</span>
 </pre></div>
 </div>
-<p>the <code class="docutils literal notranslate"><span class="pre">nxs</span></code> h5map builder switches the NeXus recorders of the scan to the h5map mode.
-Their in-process NXSDataWriter with the <code class="docutils literal notranslate"><span class="pre">h5map</span></code> writer of nxstools builds the NeXus tree
+<p>the <code class="docutils literal notranslate"><span class="pre">nxs</span></code> h5map builder switches the first NeXus recorder of the scan to the h5map mode
+when Sardana saves the scan with the blissdata writer, i.e. the scan info has <code class="docutils literal notranslate"><span class="pre">save</span></code>
+and <code class="docutils literal notranslate"><span class="pre">filename</span></code>. It is the file of <code class="docutils literal notranslate"><span class="pre">nx_scan_file</span></code> in <code class="docutils literal notranslate"><span class="pre">NexusWriterOpts</span></code> or, without it,
+in continuous scans with <code class="docutils literal notranslate"><span class="pre">ScanDataPublisherCreateRecords</span></code> set to <code class="docutils literal notranslate"><span class="pre">False</span></code>, the NeXus file
+of <code class="docutils literal notranslate"><span class="pre">ScanFile</span></code> used as it is. Otherwise, e.g. in step scans without <code class="docutils literal notranslate"><span class="pre">nx_scan_file</span></code>,
+the NeXus recorders write their files themselves.
+Its in-process NXSDataWriter with the <code class="docutils literal notranslate"><span class="pre">h5map</span></code> writer of nxstools builds the NeXus tree
 configured by NXSRecSelector and NXSConfigServer in memory, and the tree is put into
 the <code class="docutils literal notranslate"><span class="pre">h5maps</span></code> of the blissdata scan, so blisswriter writes the file with the same structure.
 INIT data are exported when the scan starts, STEP fields as the blissdata streams of the scan channels
