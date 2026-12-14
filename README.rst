@@ -236,8 +236,13 @@ With the Sardana blissdata publisher enabled and
 
 	  p09/door/haso.01 [1]: senv BlissdataH5Map nxs
 
-the ``nxs`` h5map builder switches the NeXus recorders of the scan to the h5map mode.
-Their in-process NXSDataWriter with the ``h5map`` writer of nxstools builds the NeXus tree
+the ``nxs`` h5map builder switches the first NeXus recorder of the scan to the h5map mode
+when Sardana saves the scan with the blissdata writer, i.e. the scan info has ``save``
+and ``filename``. It is the file of ``nx_scan_file`` in ``NexusWriterOpts`` or, without it,
+in continuous scans with ``ScanDataPublisherCreateRecords`` set to ``False``, the NeXus file
+of ``ScanFile`` used as it is. Otherwise, e.g. in step scans without ``nx_scan_file``,
+the NeXus recorders write their files themselves.
+Its in-process NXSDataWriter with the ``h5map`` writer of nxstools builds the NeXus tree
 configured by NXSRecSelector and NXSConfigServer in memory, and the tree is put into
 the ``h5maps`` of the blissdata scan, so blisswriter writes the file with the same structure.
 INIT data are exported when the scan starts, STEP fields as the blissdata streams of the scan channels
