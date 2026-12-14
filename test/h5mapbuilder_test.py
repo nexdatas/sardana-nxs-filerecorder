@@ -232,8 +232,10 @@ class NXSH5MapBuilderTest(unittest.TestCase):
         return nxsrecorder.NXS_FileRecorder(
             os.path.join(self.tmpdir, "test.nxs"), macro=self.macro)
 
-    def scan_info(self):
-        return {"datadesc": DATADESC}
+    def scan_info(self, filename=None, save=True):
+        if filename is None:
+            filename = os.path.join(self.tmpdir, "test.nxs")
+        return {"datadesc": DATADESC, "save": save, "filename": filename}
 
     def entry(self, h5maps):
         json.dumps(h5maps, allow_nan=False)
@@ -352,6 +354,44 @@ class NXSH5MapBuilderTest(unittest.TestCase):
         self.assertFalse(rec.h5map_mode)
         self.assertEqual(rec.h5maps(), {})
         self.assertEqual(builder.recorders, [])
+
+    def test_not_saved_scan(self):
+        # e.g. step scans with the classic recorders and without
+        # nx_scan_file: the NXS recorder writes the file itself
+        for scan_info in [self.scan_info(save=False),
+                          self.scan_info(filename=""),
+                          {"datadesc": DATADESC}]:
+            rec = self.recorder()
+            self.macro._gScan = FakeGScan(self.recordlist, [rec])
+            builder = NXSH5MapBuilder(self.macro)
+            self.assertEqual(builder.start(scan_info, []), {})
+            self.assertFalse(rec.h5map_mode)
+            self.assertEqual(builder.recorders, [])
+            self.assertEqual(builder.end(scan_info), {})
+
+    def test_h5map_of_scan_file(self):
+        # e.g. nx_scan_file: the h5map is the one of the saved file
+        rec = self.recorder()
+        self.macro._gScan = FakeGScan(self.recordlist, [rec])
+        fname = os.path.join(self.tmpdir, "scans.h5")
+        start = NXSH5MapBuilder(self.macro).start(
+            self.scan_info(filename=fname), [])
+        self.assertEqual(list(start.keys()), [fname])
+        self.assertEqual(sorted(start[fname]["children"].keys()),
+                         ["nexus_logs", "scan_00012"])
+
+    def test_first_recorder_only(self):
+        rec1 = self.recorder()
+        rec2 = nxsrecorder.NXS_FileRecorder(
+            os.path.join(self.tmpdir, "other.nxs"), macro=self.macro)
+        self.macro._gScan = FakeGScan(self.recordlist, [rec1, rec2])
+        builder = NXSH5MapBuilder(self.macro)
+        start = builder.start(self.scan_info(), [])
+        self.assertEqual(builder.recorders, [rec1])
+        self.assertTrue(rec1.h5map_mode)
+        # the other recorder writes its file itself
+        self.assertFalse(rec2.h5map_mode)
+        self.entry(start)
 
     def test_no_nexus_file(self):
         self.env["ScanFile"] = ["test.dat"]

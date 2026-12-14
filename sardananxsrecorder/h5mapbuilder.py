@@ -168,11 +168,13 @@ class StreamResolver(object):
 
 class NXSH5MapBuilder(H5MapBuilder):
     """ builds h5maps of NeXus files configured by NXSRecSelector
-    """
 
-    #: (:obj:`tuple` <:obj:`str`>) recorders whose files are written
-    #:   through the h5maps, i.e. by the blissdata writer, see :meth:`start`
-    file_recorders = ("NXS_FileRecorder",)
+    The h5map of the first NXS recorder of the scan is exported for the
+    file saved by the blissdata writer, i.e. ``filename`` of the scan info.
+    Without saving by the blissdata writer, e.g. in step scans with the
+    classic recorders and without ``nx_scan_file``, the NXS recorders write
+    their files themselves.
+    """
 
     def __init__(self, macro):
         """ constructor
@@ -190,6 +192,8 @@ class NXSH5MapBuilder(H5MapBuilder):
         self.streams = None
         #: (:class:`sardana.macroserver.scan.scandata.ScanData`) record list
         self.recordlist = None
+        #: (:obj:`str`) file saved by the blissdata writer
+        self.filename = None
 
     def _gscan(self):
         """ provides the scan of the macro
@@ -231,32 +235,37 @@ class NXSH5MapBuilder(H5MapBuilder):
         if isinstance(scan_files, str):
             scan_files = [scan_files]
         exts = set(NXS_FileRecorder.formats.values())
-        recorders = []
         for fname in scan_files or []:
             if os.path.splitext(fname)[1].lower() in exts:
-                recorders.append(NXS_FileRecorder(
-                    os.path.join(scan_dir, fname), macro=self.macro))
-        return recorders
+                return [NXS_FileRecorder(
+                    os.path.join(scan_dir, fname), macro=self.macro)]
+        return []
 
     def _h5maps(self, skip=None):
         """ collects the h5maps of all recorders
 
         :param skip: strategies of fields to be skipped
         :type skip: :obj:`list` <:obj:`str`>
-        :returns: ``{file name: h5map}``
+        :returns: ``{file name: h5map}``, i.e. the h5map of the file saved
+            by the blissdata writer
         :rtype: :obj:`dict` <:obj:`str`, `any`>
         """
         h5maps = {}
         for rec in self.recorders:
             h5maps.update(rec.h5maps(self.streams, skip))
-        return h5maps
+        if not h5maps:
+            return {}
+        # the recorder names its file, e.g. with the scan number, as it
+        # would write it, but the blissdata writer saves the scan file
+        return {self.filename: next(iter(h5maps.values()))}
 
     def start(self, scan_info, snapshot):
         """ returns the h5maps of the scan, before the scan is prepared
 
-        It opens the entries of the NXS recorders in the h5map mode,
-        i.e. runs their INIT datasources.  FINAL fields are added by
-        :meth:`end`.
+        It opens the entry of the first NXS recorder in the h5map mode,
+        i.e. runs its INIT datasources.  FINAL fields are added by
+        :meth:`end`.  Without ``save`` and ``filename`` in *scan_info*
+        no h5maps are built and the NXS recorders write their files.
 
         :param scan_info: the scan info, without ``h5maps``
         :type scan_info: :obj:`dict` <:obj:`str`, `any`>
@@ -265,10 +274,18 @@ class NXSH5MapBuilder(H5MapBuilder):
         :returns: ``{file name: h5map}``
         :rtype: :obj:`dict` <:obj:`str`, `any`>
         """
+        self.recorders = []
+        self.owned = []
+        self.filename = scan_info.get("filename")
+        if not scan_info.get("save") or not self.filename:
+            # the scan is not saved by the blissdata writer, so the NXS
+            # recorders write their files themselves
+            return {}
         gscan = self._gscan()
         self.recordlist = gscan.data
         self.streams = StreamResolver(scan_info.get("datadesc", {}))
-        self.recorders = self._scan_recorders(gscan)
+        # one file per scan is saved by the blissdata writer
+        self.recorders = self._scan_recorders(gscan)[:1]
         if not self.recorders:
             self.recorders = self._new_recorders()
             self.owned = list(self.recorders)
