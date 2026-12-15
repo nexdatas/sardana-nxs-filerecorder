@@ -380,6 +380,29 @@ class NXSH5MapBuilderTest(unittest.TestCase):
         self.assertEqual(sorted(start[fname]["children"].keys()),
                          ["nexus_logs", "scan_00012"])
 
+    def test_recorder_uses_the_saved_file(self):
+        # e.g. the SciCat dataset list and the measurement file name the
+        # file saved by the blissdata writer
+        rec = self.recorder()
+        recorder_file = rec.filename
+        self.macro._gScan = FakeGScan(self.recordlist, [rec])
+        fname = os.path.join(self.tmpdir, "scans", "scans_0012.h5")
+        builder = NXSH5MapBuilder(self.macro)
+        builder.start(self.scan_info(filename=fname), [])
+        self.assertEqual(rec.filename, fname)
+        self.assertEqual(rec.getFileName(), fname)
+
+        # the scan data handler starts the recorder again
+        rec.startRecordList(self.recordlist)
+        self.assertEqual(rec.filename, fname)
+        rec.endRecordList(self.recordlist)
+        self.assertEqual(list(builder.end(self.scan_info(fname)).keys()),
+                         [fname])
+        self.assertEqual(rec.filename, fname)
+
+        rec.disable_h5map()
+        self.assertEqual(rec.filename, recorder_file)
+
     def test_first_recorder_only(self):
         rec1 = self.recorder()
         rec2 = nxsrecorder.NXS_FileRecorder(

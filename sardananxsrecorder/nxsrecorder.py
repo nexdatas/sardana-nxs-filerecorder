@@ -270,6 +270,10 @@ class NXS_FileRecorder(BaseFileRecorder):
         self.__h5map_started = False
         #: (:class:`nxstools.h5mapwriter.H5MapFile`) h5map file tree
         self.__h5map_file = None
+        #: (:obj:`str`) file saved by the blissdata writer in the h5map mode
+        self.__h5map_filename = None
+        #: (:obj:`str`) file name of the recorder replaced in the h5map mode
+        self.__recorder_filename = None
 
         self.debug('__init__:  Set NeXus: %s' % str(filename))
         self.__setNexusDevices(onlyconfig=True)
@@ -913,6 +917,9 @@ class NXS_FileRecorder(BaseFileRecorder):
             appendentry = self.__getConfVar("AppendEntry", True)
             appendscanid = not self.__setFileName(
                 self.__base_filename, not appendentry)
+            if self.__h5map and self.__h5map_filename:
+                # the file is saved by the blissdata writer
+                self.filename = self.__h5map_filename
             envRec = self.recordlist.getEnviron()
             self.__streamed = set() if self.__h5map \
                 else self.streamedChannels(envRec)
@@ -1248,7 +1255,7 @@ class NXS_FileRecorder(BaseFileRecorder):
             if cmf and NXSWRITER:
                 self.__createMeasurementFile()
 
-    def enable_h5map(self):
+    def enable_h5map(self, filename=None):
         """ switches the recorder to the h5map mode
 
         The NeXus tree is built in memory by an in-process NXSDataWriter
@@ -1257,8 +1264,18 @@ class NXS_FileRecorder(BaseFileRecorder):
         STEP records are not written, as their data goes through
         blissdata streams.  It has to be called before the record list
         is started.
+
+        :param filename: the file saved by the blissdata writer.  It
+            replaces the file name of the recorder, e.g. in the ``filename``
+            variable, the SciCat dataset list and the measurement file.
+        :type filename: :obj:`str`
         """
         self.__h5map = True
+        if filename:
+            if self.__h5map_filename is None:
+                self.__recorder_filename = self.filename
+            self.__h5map_filename = filename
+            self.filename = filename
 
     def disable_h5map(self):
         """ switches the recorder back to writing the file itself
@@ -1273,6 +1290,10 @@ class NXS_FileRecorder(BaseFileRecorder):
         self.__h5map_started = False
         self.__h5map_file = None
         self.__nexuswriter_device = None
+        if self.__h5map_filename is not None:
+            self.filename = self.__recorder_filename
+            self.__h5map_filename = None
+            self.__recorder_filename = None
 
     @property
     def h5map_mode(self):

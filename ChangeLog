@@ -1,3 +1,7 @@
+2026-12-15 Jan Kotanski <jankotan@gmail.com>
+	* use the file saved by the blissdata writer as the file name of the NXS recorder in the h5map mode, e.g. in the ``filename`` variable, the SciCat dataset list, the measurement file and the ``Operation will be saved in`` message (#236)
+	* tagged as v3.42.5
+
 2026-12-14 Jan Kotanski <jankotan@gmail.com>
 	* export the h5map of the first NXS recorder for the file saved by the blissdata writer, i.e. ``filename`` of the scan info, and do not switch the recorders to the h5map mode when the scan is not saved by the blissdata writer, e.g. in step scans without ``nx_scan_file``, as Sardana does not support ``file_recorders`` of h5map builders any more (#236)
 	* tagged as v3.42.4
