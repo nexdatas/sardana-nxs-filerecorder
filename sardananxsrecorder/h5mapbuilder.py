@@ -294,7 +294,7 @@ class NXSH5MapBuilder(H5MapBuilder):
                 "NXSH5MapBuilder: no NeXus file in ScanFile")
         try:
             for rec in self.recorders:
-                rec.enable_h5map()
+                rec.enable_h5map(self.filename)
                 rec.startRecordList(self.recordlist)
             return self._h5maps(skip=["FINAL"])
         except Exception:
