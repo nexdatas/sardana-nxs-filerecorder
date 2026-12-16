@@ -251,6 +251,31 @@ class NXSH5MapBuilderTest(unittest.TestCase):
             ["nexus_logs", "scan_00012"])
         return h5maps[fname]["children"]["scan_00012"]["children"]
 
+    def test_entry_with_scan_number_without_append_entry(self):
+        # the blissdata writer can save several scans in one file,
+        # e.g. with nx_single_file, so the entry has the scan number
+        # also when the recorder writes one file per scan
+        selector = FakeSelector.profileConfiguration
+        FakeSelector.profileConfiguration = json.dumps(
+            {"AppendEntry": False, "MntGrpConfiguration": "{}"})
+        # the configuration server replaces $var.serialno, e.g. in the
+        # entry name scan$var.serialno of NXSRecSelector components
+        nxsrecorder.NXS_FileRecorder.\
+            _NXS_FileRecorder__createConfiguration = \
+            lambda rec, userdata: XML.replace(
+                'name="scan_00012"', 'name="scan%s"'
+                % rec._NXS_FileRecorder__vars["vars"]["serialno"])
+        try:
+            rec = self.recorder()
+            self.macro._gScan = FakeGScan(self.recordlist, [rec])
+            fname = os.path.join(self.tmpdir, "scans.nxs")
+            start = NXSH5MapBuilder(self.macro).start(
+                self.scan_info(filename=fname), [])
+            self.assertEqual(sorted(start[fname]["children"].keys()),
+                             ["nexus_logs", "scan_00012"])
+        finally:
+            FakeSelector.profileConfiguration = selector
+
     def test_scan_recorders(self):
         rec = self.recorder()
         self.macro._gScan = FakeGScan(self.recordlist, [object(), rec])

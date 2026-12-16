@@ -1,3 +1,7 @@
+2026-12-16 Jan Kotanski <jankotan@gmail.com>
+	* set ``serialno``, i.e. the scan number of the entry name, e.g. ``scan_00012``, in the h5map mode also without ``AppendEntry``, as the blissdata writer can save several scans in one file, e.g. with ``nx_single_file``
+	* tagged as v3.42.6
+
 2026-12-15 Jan Kotanski <jankotan@gmail.com>
 	* use the file saved by the blissdata writer as the file name of the NXS recorder in the h5map mode, e.g. in the ``filename`` variable, the SciCat dataset list, the measurement file and the ``Operation will be saved in`` message (#236)
 	* tagged as v3.42.5

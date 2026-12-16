@@ -920,6 +920,10 @@ class NXS_FileRecorder(BaseFileRecorder):
             if self.__h5map and self.__h5map_filename:
                 # the file is saved by the blissdata writer
                 self.filename = self.__h5map_filename
+                # which can save several scans in one file, e.g. with
+                # nx_single_file, so the entry has the scan number,
+                # i.e. serialno, also without AppendEntry
+                appendscanid = True
             envRec = self.recordlist.getEnviron()
             self.__streamed = set() if self.__h5map \
                 else self.streamedChannels(envRec)
