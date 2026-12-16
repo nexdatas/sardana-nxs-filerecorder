@@ -4,10 +4,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>sardananxsrecorder.nxsrecorder &#8212; sardananxsrecorder 3.42.5 documentation</title>
+    <title>sardananxsrecorder.nxsrecorder &#8212; sardananxsrecorder 3.42.6 documentation</title>
     <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=fa44fd50" />
     <link rel="stylesheet" type="text/css" href="../../_static/bootstrap-sphinx.css?v=4468db6d" />
-    <script src="../../_static/documentation_options.js?v=1aad58d2"></script>
+    <script src="../../_static/documentation_options.js?v=2d55d2b8"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
@@ -106,6 +106,7 @@
       <li><a class="reference external" href="../../index/../../latest/index.html">v:latest</a></li>
       <li><a class="reference external" href="../../index/../../stable/index.html">v:stable</a></li>
       
+      <li><a class="reference external" href="../../index/../../v3.42.6/index.html">v3.42.6</a></li>
       <li><a class="reference external" href="../../index/../../v3.42.5/index.html">v3.42.5</a></li>
       <li><a class="reference external" href="../../index/../../v3.42.4/index.html">v3.42.4</a></li>
       <li><a class="reference external" href="../../index/../../v3.42.3/index.html">v3.42.3</a></li>
@@ -1061,6 +1062,10 @@
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__h5map</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">__h5map_filename</span><span class="p">:</span>
                 <span class="c1"># the file is saved by the blissdata writer</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">filename</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__h5map_filename</span>
+                <span class="c1"># which can save several scans in one file, e.g. with</span>
+                <span class="c1"># nx_single_file, so the entry has the scan number,</span>
+                <span class="c1"># i.e. serialno, also without AppendEntry</span>
+                <span class="n">appendscanid</span> <span class="o">=</span> <span class="kc">True</span>
             <span class="n">envRec</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">recordlist</span><span class="o">.</span><span class="n">getEnviron</span><span class="p">()</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">__streamed</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__h5map</span> \
                 <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">streamedChannels</span><span class="p">(</span><span class="n">envRec</span><span class="p">)</span>
